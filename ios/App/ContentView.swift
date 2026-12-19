@@ -162,7 +162,7 @@ struct ContentView: View {
             }
             Section(header: Text("最近请求")) {
                 if recent.isEmpty { Text("尚无请求记录").foregroundStyle(.secondary) }
-                ForEach(recent.prefix(8)) { row in
+                ForEach(Array(recent.prefix(8))) { row in
                     VStack(alignment: .leading, spacing: 3) { Text(row.model); Text("\(row.provider) · HTTP \(row.status) · \(row.ms) ms\(row.fallback.map { " · fallback: \($0)" } ?? "")").font(.caption).foregroundStyle(row.status < 400 ? .secondary : .red) }
                 }
             }
