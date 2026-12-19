@@ -210,7 +210,7 @@ struct ContentView: View {
         return VStack(alignment: .leading, spacing: 3) {
             Text(row.model)
             Text("\(row.provider) · HTTP \(row.status) · \(row.ms) ms\(suffix)")
-                .font(.caption).foregroundStyle(row.status < 400 ? .secondary : .red)
+                .font(.caption).foregroundStyle(row.status < 400 ? Color.secondary : Color.red)
         }
     }
 
