@@ -145,13 +145,13 @@ struct ContentView: View {
 
     @ViewBuilder private var dashboard: some View {
         Form {
-            Section("本机网关") {
+            Section(header: Text("本机网关")) {
                 HStack { Circle().fill(status == "running" ? .green : .secondary).frame(width: 9, height: 9); Text(statusText); Spacer(); if busy { ProgressView() } }
                 HStack { Text(gatewayURL).font(.system(.footnote, design: .monospaced)).textSelection(.enabled); Spacer(); Button("复制") { UIPasteboard.general.string = gatewayURL } }
                 HStack { Button("启动") { perform("start") }.disabled(busy || status == "running"); Spacer(); Button("停止", role: .destructive) { perform("stop") }.disabled(busy || status != "running") }
                 Text("iOS 只能保证 Magpie 在前台工作。若要给 Minis 长期使用，建议把 Magpie 放到电脑或 NAS。").font(.footnote).foregroundStyle(.secondary)
             }
-            Section("本机对话") {
+            Section(header: Text("本机对话")) {
                 if !allModels.isEmpty {
                     Menu { ForEach(allModels.prefix(80)) { item in Button(item.name.isEmpty ? item.id : "\(item.name) · \(item.id)") { model = item.id } } } label: { Label("选择已发现的模型（\(allModels.count)）", systemImage: "list.bullet.rectangle") }
                 }
@@ -160,13 +160,13 @@ struct ContentView: View {
                 Button("发送") { sendChat() }.disabled(busy || status != "running" || model.isEmpty || prompt.isEmpty)
                 if !reply.isEmpty { Text(reply).textSelection(.enabled).font(.system(.body, design: .rounded)) }
             } footer: { Text("模型可使用 provider/model，也可使用 routing group 的 group/id。") }
-            Section("最近请求") {
+            Section(header: Text("最近请求")) {
                 if recent.isEmpty { Text("尚无请求记录").foregroundStyle(.secondary) }
                 ForEach(recent.prefix(8)) { row in
                     VStack(alignment: .leading, spacing: 3) { Text(row.model); Text("\(row.provider) · HTTP \(row.status) · \(row.ms) ms\(row.fallback.map { " · fallback: \($0)" } ?? "")").font(.caption).foregroundStyle(row.status < 400 ? .secondary : .red) }
                 }
             }
-            if !message.isEmpty { Section("状态") { Text(message).font(.footnote) } }
+            if !message.isEmpty { Section(header: Text("状态")) { Text(message).font(.footnote) } }
         }
     }
 
@@ -196,7 +196,7 @@ struct ContentView: View {
                     if !g.auto { Button("删除路由组", role: .destructive) { deleteGroup(g.id) } }
                 }
             }
-            Section("供应商快捷路由") {
+            Section(header: Text("供应商快捷路由")) {
                 ForEach(providers) { p in VStack(alignment: .leading) { Text(p.name); Text("策略：\(p.routing.isEmpty ? "smart" : p.routing) · 备用：\(p.fallback.joined(separator: ", ") == "" ? "无" : p.fallback.joined(separator: ", "))").font(.caption).foregroundStyle(.secondary) } }
             }
         }
@@ -204,12 +204,12 @@ struct ContentView: View {
 
     @ViewBuilder private var profilesPage: some View {
         Form {
-            Section("配置档案") {
+            Section(header: Text("配置档案")) {
                 HStack { TextField("例如：预算 / 主力 / 备用", text: $newProfileName); Button("保存当前") { saveProfile() }.disabled(newProfileName.trimmingCharacters(in: .whitespaces).isEmpty) }
                 if profiles.isEmpty { Text("暂无配置档案").foregroundStyle(.secondary) }
                 ForEach(profiles) { p in HStack { Text(p.name); Spacer(); Button("使用") { useProfile(p.name) }; Button(role: .destructive) { deleteProfile(p.name) } label: { Image(systemName: "trash") } } }
             }
-            Section("本机 Agent") {
+            Section(header: Text("本机 Agent")) {
                 if agents.isEmpty { Text("未检测到桌面 Agent；这是 iOS 精简版的预期行为").foregroundStyle(.secondary) }
                 ForEach(agents, id: \.id) { a in HStack { VStack(alignment: .leading) { Text(a.name); Text(a.id).font(.caption).foregroundStyle(.secondary) }; Spacer(); Text(a.wired ? "已连接" : "未连接").font(.caption).foregroundStyle(a.wired ? .green : .secondary) } }
             }
@@ -219,17 +219,17 @@ struct ContentView: View {
 
     @ViewBuilder private var privacyPage: some View {
         Form {
-            Section("隐私脱敏") {
+            Section(header: Text("隐私脱敏")) {
                 Toggle("请求脱敏", isOn: Binding(get: { settings.redact }, set: { settings.redact = $0; saveSettings() }))
                 Toggle("使用本地隐私模型", isOn: Binding(get: { settings.redactModel }, set: { settings.redactModel = $0; saveSettings() }))
                 Text("API Key 仍只写入本机沙盒配置；脱敏功能是否可用取决于 Magpie 当前 iOS 构建中包含的模块。").font(.footnote).foregroundStyle(.secondary)
             }
-            Section("本地网络") {
+            Section(header: Text("本地网络")) {
                 Toggle("允许局域网访问", isOn: Binding(get: { settings.lan }, set: { settings.lan = $0; saveSettings() }))
                 Toggle("要求本机访问密钥", isOn: Binding(get: { settings.localKey }, set: { settings.localKey = $0; saveSettings() }))
                 Text("iOS 后台限制不会因打开局域网开关而消失；请勿把 3425 端口暴露到公网。").font(.footnote).foregroundStyle(.secondary)
             }
-            Section("统计与 MCP") {
+            Section(header: Text("统计与 MCP")) {
                 Toggle("允许 MCP telemetry", isOn: Binding(get: { settings.mcpTelemetry }, set: { settings.mcpTelemetry = $0; saveSettings() }))
                 Toggle("关闭 Agent telemetry", isOn: Binding(get: { settings.agentTelemetryOff }, set: { settings.agentTelemetryOff = $0; saveSettings() }))
             }
@@ -267,10 +267,10 @@ struct ContentView: View {
             let ms = (try? decoder.decode([ModelRow].self, from: Data(modelRaw.utf8))) ?? []
             let gs = (try? decoder.decode([GroupRow].self, from: Data(groupRaw.utf8))) ?? []
             let pfs = (try? decoder.decode([ProfileRow].self, from: Data(profileRaw.utf8))) ?? []
-            let as = (try? decoder.decode([AgentRow].self, from: Data(agentRaw.utf8))) ?? []
+            let agentRows = (try? decoder.decode([AgentRow].self, from: Data(agentRaw.utf8))) ?? []
             let ss = (try? decoder.decode(SettingsRow.self, from: Data(settingsRaw.utf8))) ?? SettingsRow()
             let rs = (try? decoder.decode([RecentRow].self, from: Data(recentRaw.utf8))) ?? []
-            DispatchQueue.main.async { status = current; gatewayURL = url; providers = ps; allModels = ms; groups = gs; profiles = pfs; agents = as; settings = ss; recent = rs }
+            DispatchQueue.main.async { status = current; gatewayURL = url; providers = ps; allModels = ms; groups = gs; profiles = pfs; agents = agentRows; settings = ss; recent = rs }
         }
     }
 
@@ -374,7 +374,7 @@ private struct AddProviderView: View {
     var body: some View {
         NavigationView {
             Form {
-                Section("接口") {
+                Section(header: Text("接口")) {
                     Picker("协议", selection: $api) { Text("OpenAI 兼容").tag("chat"); Text("Anthropic Messages").tag("anthropic") }
                     TextField("供应商名称", text: $name).textInputAutocapitalization(.words)
                     TextField("Base URL", text: $baseURL).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -407,18 +407,18 @@ private struct RouteEditorView: View {
     var body: some View {
         NavigationView {
             Form {
-                Section("当前供应商") { Text(provider.name); Text(provider.id).font(.caption).foregroundStyle(.secondary) }
-                Section("路由策略") {
+                Section(header: Text("当前供应商")) { Text(provider.name); Text(provider.id).font(.caption).foregroundStyle(.secondary) }
+                Section(header: Text("路由策略")) {
                     Picker("策略", selection: $routing) { Text("smart").tag("smart"); Text("order").tag("order"); Text("rotate").tag("rotate"); Text("least-used").tag("least-used"); Text("pace").tag("pace"); Text("drain").tag("drain") }
                     TextField("Affinity（可选）", text: $affinity).textInputAutocapitalization(.never).autocorrectionDisabled()
                 }
-                Section("备用模型") {
+                Section(header: Text("备用模型")) {
                     TextEditor(text: $fallbackText).frame(minHeight: 130)
                     Text("每行一个 provider/model 或 group/id；请求失败时按顺序尝试。先添加供应商并获取模型，再填写这里。").font(.footnote).foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("路由设置")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }; ToolbarItem(placement: .confirmationAction) { Button("保存") { onSave(fallbackText.split(whereSeparator: { $0 == "\\n" || $0 == "," }).map(String.init).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }, routing, affinity); dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }; ToolbarItem(placement: .confirmationAction) { Button("保存") { onSave(fallbackText.components(separatedBy: CharacterSet(charactersIn: "\n,")).map(String.init).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }, routing, affinity); dismiss() } } }
         }
     }
 }
@@ -433,8 +433,8 @@ private struct GroupEditorView: View {
     var body: some View {
         NavigationView {
             Form {
-                Section("路由组") { TextField("组名称，例如：主力模型池", text: $name); Picker("策略", selection: $routing) { Text("smart").tag("smart"); Text("order").tag("order"); Text("rotate").tag("rotate"); Text("least-used").tag("least-used"); Text("drain").tag("drain") } }
-                Section("供应商成员") { ForEach(providerIDs, id: \.self) { id in Toggle(id, isOn: Binding(get: { selected.contains(id) }, set: { if $0 { selected.insert(id) } else { selected.remove(id) } })) } }
+                Section(header: Text("路由组")) { TextField("组名称，例如：主力模型池", text: $name); Picker("策略", selection: $routing) { Text("smart").tag("smart"); Text("order").tag("order"); Text("rotate").tag("rotate"); Text("least-used").tag("least-used"); Text("drain").tag("drain") } }
+                Section(header: Text("供应商成员")) { ForEach(providerIDs, id: \.self) { id in Toggle(id, isOn: Binding(get: { selected.contains(id) }, set: { if $0 { selected.insert(id) } else { selected.remove(id) } })) } }
                 Section { Text("保存后每个已获取的模型会以 provider/model 形式加入组。可继续在桌面版细化到单个模型。").font(.footnote).foregroundStyle(.secondary) }
             }
             .navigationTitle("新建路由组")
