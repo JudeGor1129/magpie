@@ -24,7 +24,7 @@
 
 /* Begin PBXGroup section */
 		D10000000000000000000001 = {isa = PBXGroup; children = (D10000000000000000000002 /* App */, D10000000000000000000003 /* Products */,); sourceTree = "<group>"; };
-		D10000000000000000000002 /* App */ = {isa = PBXGroup; path = App; sourceTree = "<group>"; children = (B10000000000000000000001 /* MagpieApp.swift */, B10000000000000000000002 /* ContentView.swift */, D10000000000000000000004 /* Frameworks */,); };
+		D10000000000000000000002 /* App */ = {isa = PBXGroup; path = .; sourceTree = "<group>"; children = (B10000000000000000000001 /* MagpieApp.swift */, B10000000000000000000002 /* ContentView.swift */, D10000000000000000000004 /* Frameworks */,); };
 		D10000000000000000000003 /* Products */ = {isa = PBXGroup; name = Products; sourceTree = "<group>"; children = (B10000000000000000000004 /* Magpie.app */,); };
 		D10000000000000000000004 /* Frameworks */ = {isa = PBXGroup; path = Frameworks; sourceTree = "<group>"; children = (B10000000000000000000003 /* MagpieMobile.xcframework */,); };
 /* End PBXGroup section */
