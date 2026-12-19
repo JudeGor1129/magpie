@@ -30,3 +30,7 @@ Run the `Build Magpie iOS IPA` workflow on a fork branch. A successful run shoul
 ## iOS platform compile adaptation
 
 The iOS branch excludes the macOS-only FSEvents watcher and uses Magpie’s existing polling fallback for file metadata. This keeps the desktop Darwin watcher unchanged.
+
+## iOS platform compile adaptation
+
+The iOS branch excludes the macOS-only FSEvents watcher and uses Magpie’s existing polling fallback for file metadata. This keeps the desktop Darwin watcher unchanged.
