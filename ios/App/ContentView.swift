@@ -145,28 +145,72 @@ struct ContentView: View {
 
     @ViewBuilder private var dashboard: some View {
         Form {
-            Section(header: Text("本机网关")) {
-                HStack { Circle().fill(status == "running" ? .green : .secondary).frame(width: 9, height: 9); Text(statusText); Spacer(); if busy { ProgressView() } }
-                HStack { Text(gatewayURL).font(.system(.footnote, design: .monospaced)).textSelection(.enabled); Spacer(); Button("复制") { UIPasteboard.general.string = gatewayURL } }
-                HStack { Button("启动") { perform("start") }.disabled(busy || status == "running"); Spacer(); Button("停止", role: .destructive) { perform("stop") }.disabled(busy || status != "running") }
-                Text("iOS 只能保证 Magpie 在前台工作。若要给 Minis 长期使用，建议把 Magpie 放到电脑或 NAS。").font(.footnote).foregroundStyle(.secondary)
-            }
-            Section(header: Text("本机对话"), footer: Text("模型可使用 provider/model，也可使用 routing group 的 group/id。")) {
-                if !allModels.isEmpty {
-                    Menu { ForEach(allModels.prefix(80)) { item in Button(item.name.isEmpty ? item.id : "\(item.name) · \(item.id)") { model = item.id } } } label: { Label("选择已发现的模型（\(allModels.count)）", systemImage: "list.bullet.rectangle") }
-                }
-                TextField("模型，例如 relay/deepseek-chat", text: $model).textInputAutocapitalization(.never).autocorrectionDisabled()
-                TextEditor(text: $prompt).frame(minHeight: 90)
-                Button("发送") { sendChat() }.disabled(busy || status != "running" || model.isEmpty || prompt.isEmpty)
-                if !reply.isEmpty { Text(reply).textSelection(.enabled).font(.system(.body, design: .rounded)) }
-            }
-            Section(header: Text("最近请求")) {
-                if recent.isEmpty { Text("尚无请求记录").foregroundStyle(.secondary) }
-                ForEach(Array(recent.prefix(8))) { row in
-                    VStack(alignment: .leading, spacing: 3) { Text(row.model); Text("\(row.provider) · HTTP \(row.status) · \(row.ms) ms\(row.fallback.map { " · fallback: \($0)" } ?? "")").font(.caption).foregroundStyle(row.status < 400 ? .secondary : .red) }
-                }
-            }
+            gatewaySection
+            chatSection
+            recentSection
             if !message.isEmpty { Section(header: Text("状态")) { Text(message).font(.footnote) } }
+        }
+    }
+
+    private var gatewaySection: some View {
+        Section(header: Text("本机网关")) {
+            HStack {
+                Circle().fill(status == "running" ? .green : .secondary).frame(width: 9, height: 9)
+                Text(statusText)
+                Spacer()
+                if busy { ProgressView() }
+            }
+            HStack {
+                Text(gatewayURL).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
+                Spacer()
+                Button("复制") { UIPasteboard.general.string = gatewayURL }
+            }
+            HStack {
+                Button("启动") { perform("start") }.disabled(busy || status == "running")
+                Spacer()
+                Button("停止", role: .destructive) { perform("stop") }.disabled(busy || status != "running")
+            }
+            Text("iOS 只能保证 Magpie 在前台工作。若要给 Minis 长期使用，建议把 Magpie 放到电脑或 NAS。").font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var chatSection: some View {
+        Section(header: Text("本机对话"), footer: Text("模型可使用 provider/model，也可使用 routing group 的 group/id。")) {
+            if !allModels.isEmpty {
+                Menu {
+                    ForEach(Array(allModels.prefix(80))) { item in modelChoice(item) }
+                } label: {
+                    Label("选择已发现的模型（\(allModels.count)）", systemImage: "list.bullet.rectangle")
+                }
+            }
+            TextField("模型，例如 relay/deepseek-chat", text: $model)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+            TextEditor(text: $prompt).frame(minHeight: 90)
+            Button("发送") { sendChat() }
+                .disabled(busy || status != "running" || model.isEmpty || prompt.isEmpty)
+            if !reply.isEmpty {
+                Text(reply).textSelection(.enabled).font(.system(.body, design: .rounded))
+            }
+        }
+    }
+
+    private func modelChoice(_ item: ModelRow) -> some View {
+        Button(item.name.isEmpty ? item.id : "\(item.name) · \(item.id)") { model = item.id }
+    }
+
+    private var recentSection: some View {
+        Section(header: Text("最近请求")) {
+            if recent.isEmpty { Text("尚无请求记录").foregroundStyle(.secondary) }
+            ForEach(Array(recent.prefix(8))) { row in recentRow(row) }
+        }
+    }
+
+    private func recentRow(_ row: RecentRow) -> some View {
+        let suffix = row.fallback.map { " · fallback: \($0)" } ?? ""
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(row.model)
+            Text("\(row.provider) · HTTP \(row.status) · \(row.ms) ms\(suffix)")
+                .font(.caption).foregroundStyle(row.status < 400 ? .secondary : .red)
         }
     }
 
@@ -179,7 +223,7 @@ struct ContentView: View {
                     HStack { VStack(alignment: .leading) { Text(p.name); Text("\(p.id) · \(p.apiProtocol)").font(.caption).foregroundStyle(.secondary) }; Spacer(); if p.off { Text("已停用").foregroundStyle(.red) } }
                     Text(p.baseURL).font(.caption).textSelection(.enabled)
                     Button("获取模型（当前 \(p.models.count) 个）") { fetchModels(p.id) }.disabled(busy)
-                    if !p.models.isEmpty { ForEach(p.models.prefix(12)) { m in Button { model = "\(p.id)/\(m.id)" } label: { HStack { Text(m.name.isEmpty ? m.id : m.name); Spacer(); Text("使用").foregroundStyle(.blue) } } } }
+                    if !p.models.isEmpty { ForEach(Array(p.models.prefix(12))) { m in Button { model = "\(p.id)/\(m.id)" } label: { HStack { Text(m.name.isEmpty ? m.id : m.name); Spacer(); Text("使用").foregroundStyle(.blue) } } } }
                     Button("路由与备用模型") { showingRouteEditor = p }
                 }
             }
