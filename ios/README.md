@@ -26,3 +26,7 @@ Run the `Build Magpie iOS IPA` workflow on a fork branch. A successful run shoul
 - Upstream Magpie is Go 1.26.8 and its current Makefile has no iOS target; Android/Termux is not iOS.
 - The Go bridge source is formatted with `gofmt`.
 - No Go compile, Xcode build, GitHub Actions run, IPA verification or installation has succeeded yet.
+
+## iOS platform compile adaptation
+
+The iOS branch excludes the macOS-only FSEvents watcher and uses Magpie’s existing polling fallback for file metadata. This keeps the desktop Darwin watcher unchanged.
