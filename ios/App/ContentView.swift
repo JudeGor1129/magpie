@@ -70,7 +70,7 @@ struct ContentView: View {
                     Text("API Key 保存在 Magpie 应用沙盒的 providers.json 中，沿用 Magpie 的本机配置格式。")
                 }
 
-                Section("本机对话") {
+                Section {
                     TextField("模型，例如 openai/gpt-4o-mini", text: $model)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                     TextEditor(text: $prompt).frame(minHeight: 90)
@@ -80,6 +80,8 @@ struct ContentView: View {
                         Text(reply).textSelection(.enabled)
                             .font(.system(.body, design: .rounded))
                     }
+                } header: {
+                    Text("本机对话")
                 } footer: {
                     Text("模型名格式为 供应商 ID/模型 ID。请求发往本机 Magpie 网关。")
                 }
@@ -111,10 +113,10 @@ struct ContentView: View {
     }
 
     private func bridgeCall(_ operation: String, _ payload: String = "") throws -> String {
-        let raw: Any = try BridgeCall(operation, payload)
-        guard let value = raw as? String else {
-            throw NSError(domain: "MagpieMobile", code: 1,
-                          userInfo: [NSLocalizedDescriptionKey: "网关返回了无效响应"])
+        var bridgeError: NSError?
+        let value = BridgeCall(operation, payload, &bridgeError)
+        if let bridgeError {
+            throw bridgeError
         }
         return value
     }
