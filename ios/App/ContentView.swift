@@ -151,7 +151,7 @@ struct ContentView: View {
                 HStack { Button("启动") { perform("start") }.disabled(busy || status == "running"); Spacer(); Button("停止", role: .destructive) { perform("stop") }.disabled(busy || status != "running") }
                 Text("iOS 只能保证 Magpie 在前台工作。若要给 Minis 长期使用，建议把 Magpie 放到电脑或 NAS。").font(.footnote).foregroundStyle(.secondary)
             }
-            Section(header: Text("本机对话")) {
+            Section(header: Text("本机对话"), footer: Text("模型可使用 provider/model，也可使用 routing group 的 group/id。")) {
                 if !allModels.isEmpty {
                     Menu { ForEach(allModels.prefix(80)) { item in Button(item.name.isEmpty ? item.id : "\(item.name) · \(item.id)") { model = item.id } } } label: { Label("选择已发现的模型（\(allModels.count)）", systemImage: "list.bullet.rectangle") }
                 }
@@ -159,7 +159,7 @@ struct ContentView: View {
                 TextEditor(text: $prompt).frame(minHeight: 90)
                 Button("发送") { sendChat() }.disabled(busy || status != "running" || model.isEmpty || prompt.isEmpty)
                 if !reply.isEmpty { Text(reply).textSelection(.enabled).font(.system(.body, design: .rounded)) }
-            } footer: { Text("模型可使用 provider/model，也可使用 routing group 的 group/id。") }
+            }
             Section(header: Text("最近请求")) {
                 if recent.isEmpty { Text("尚无请求记录").foregroundStyle(.secondary) }
                 ForEach(recent.prefix(8)) { row in
@@ -418,7 +418,7 @@ private struct RouteEditorView: View {
                 }
             }
             .navigationTitle("路由设置")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }; ToolbarItem(placement: .confirmationAction) { Button("保存") { onSave(fallbackText.components(separatedBy: CharacterSet(charactersIn: "\n,")).map(String.init).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }, routing, affinity); dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }; ToolbarItem(placement: .confirmationAction) { Button("保存") { onSave(fallbackText.components(separatedBy: CharacterSet(charactersIn: "\n,")).map { String($0) }.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }, routing, affinity); dismiss() } } }
         }
     }
 }
