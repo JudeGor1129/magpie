@@ -46,6 +46,7 @@ jobs:
       - name: Build Magpie gateway framework for iPhone
         run: |
           set -euo pipefail
+          go get -tool golang.org/x/mobile/cmd/gobind
           gomobile init
           mkdir -p ios/App/Frameworks
           gomobile bind -v -target=ios/arm64 -iosversion=15.0 \
