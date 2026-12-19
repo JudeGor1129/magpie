@@ -1,4 +1,4 @@
-//go:build darwin && cgo && !nogui
+//go:build darwin && cgo && !ios && !nogui
 
 #import <AppKit/AppKit.h>
 #import <CoreText/CoreText.h>
