@@ -1,4 +1,4 @@
-//go:build nogui || (!windows && !darwin && !linux) || (!windows && !cgo)
+//go:build nogui || ios || (!windows && !darwin && !linux) || (!windows && !cgo)
 
 package fonts
 

@@ -1,4 +1,4 @@
-//go:build darwin && cgo && !nogui
+//go:build darwin && cgo && !ios && !nogui
 
 package fonts
 

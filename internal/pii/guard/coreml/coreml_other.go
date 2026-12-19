@@ -1,4 +1,4 @@
-//go:build !darwin || !arm64 || !cgo
+//go:build ios || !darwin || !arm64 || !cgo
 
 package coreml
 
