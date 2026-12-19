@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -15,6 +16,33 @@ import (
 	"github.com/yetone/magpie/internal/gateway"
 	"github.com/yetone/magpie/internal/provider"
 )
+
+// configureStorage prepares Magpie's XDG directories under an iOS app container.
+// It must run before any package asks appdir for the user's home/config paths.
+func configureStorage(root string) error {
+	root = filepath.Clean(strings.TrimSpace(root))
+	if !filepath.IsAbs(root) || root == string(filepath.Separator) {
+		return errors.New("storage root must be an absolute app-container path")
+	}
+	for _, dir := range []string{root, filepath.Join(root, "cache"), filepath.Join(root, "state")} {
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			return fmt.Errorf("create Magpie storage directory: %w", err)
+		}
+	}
+	if err := os.Setenv("HOME", root); err != nil {
+		return err
+	}
+	if err := os.Setenv("XDG_CONFIG_HOME", root); err != nil {
+		return err
+	}
+	if err := os.Setenv("XDG_CACHE_HOME", filepath.Join(root, "cache")); err != nil {
+		return err
+	}
+	if err := os.Setenv("XDG_STATE_HOME", filepath.Join(root, "state")); err != nil {
+		return err
+	}
+	return nil
+}
 
 type providerInput struct {
 	Name     string `json:"name"`
@@ -42,6 +70,8 @@ var state struct {
 // JSON results deliberately omit API keys and other provider credentials.
 func Call(operation, payload string) (string, error) {
 	switch operation {
+	case "configureStorage":
+		return "", configureStorage(payload)
 	case "start":
 		return "", startGateway()
 	case "stop":
