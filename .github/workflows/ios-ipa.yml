@@ -1,0 +1,82 @@
+name: Build Magpie iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_id:
+        description: App bundle identifier
+        required: true
+        default: ai.usemagpie.ios
+        type: string
+  push:
+    paths:
+      - 'ios/**'
+      - 'internal/gateway/**'
+      - 'internal/provider/**'
+      - 'internal/appdir/**'
+      - 'internal/settings/**'
+      - 'go.mod'
+      - 'go.sum'
+      - '.github/workflows/ios-ipa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Show toolchain versions
+        run: |
+          go version
+          xcodebuild -version
+      - name: Install gomobile
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          go install golang.org/x/mobile/cmd/gobind@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Build Magpie gateway framework for iPhone
+        run: |
+          set -euo pipefail
+          gomobile init
+          mkdir -p ios/App/Frameworks
+          gomobile bind -v -target=ios/arm64 -iosversion=15.0 \
+            -o ios/App/Frameworks/MagpieMobile.xcframework ./ios/bridge
+      - name: Build unsigned iOS app
+        env:
+          APP_BUNDLE_ID: ${{ inputs.bundle_id || 'ai.usemagpie.ios' }}
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project ios/App/Magpie.xcodeproj \
+            -scheme Magpie \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            PRODUCT_BUNDLE_IDENTIFIER="$APP_BUNDLE_ID" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+          APP_PATH=build/DerivedData/Build/Products/Release-iphoneos/Magpie.app
+          test -d "$APP_PATH"
+          plutil -lint "$APP_PATH/Info.plist"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/Magpie.app
+          ditto -c -k --sequesterRsrc --keepParent Payload Magpie-unsigned.ipa
+          test -s Magpie-unsigned.ipa
+          shasum -a 256 Magpie-unsigned.ipa
+      - name: Upload TrollStore IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Magpie-iOS-unsigned-IPA-${{ github.sha }}
+          path: Magpie-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
